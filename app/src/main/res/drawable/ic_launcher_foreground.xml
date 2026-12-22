@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/toonse_blue_wordmark_1797936437104"
+        android:drawable="@drawable/toonse_logo_fg"
         android:gravity="center" />
 </layer-list>
