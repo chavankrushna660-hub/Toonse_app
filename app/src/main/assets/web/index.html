@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>ToonSe — 2D Animation Studio</title>
+    <meta
+      name="description"
+      content="Browser-based 2D animation studio modeled on Toon Boom Harmony with vector brushes, art sub-layers, linked colour pots, bone rigging, node compositing, timeline, and Xsheet."
+    />
+    <meta property="og:title" content="ToonSe — 2D Animation Studio" />
+    <meta
+      property="og:description"
+      content="Browser-based 2D animation studio modeled on Toon Boom Harmony for Android and desktop browsers."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#232326" />
+    <link rel="icon" type="image/png" href="/toonse-logo.png" />
+    <link rel="apple-touch-icon" href="/toonse-logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="/assets/index-dS9_kT1j.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DpOzbMTy.css">
+      <style>
+      html, body {
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      input, textarea {
+        -webkit-user-select: text;
+        user-select: text;
+      }
+      button, [role="button"] {
+        touch-action: manipulation;
+      }
+    </style>
+    <script>
+      (function () {
+        var bridge = window.ToonSeAndroid;
+        if (!bridge || typeof bridge.loadPersistedStorage !== 'function') return;
+        var HEAVY_KEY = 'toonse_studio_scene_v1';
+        var origGet = Storage.prototype.getItem;
+        var origSet = Storage.prototype.setItem;
+        var origRemove = Storage.prototype.removeItem;
+        var cache = Object.create(null);
+        var loaded = Object.create(null);
+        var dirty = Object.create(null);
+        var timer = null;
+
+        function flushNow() {
+          if (timer !== null) { clearTimeout(timer); timer = null; }
+          var keys = Object.keys(dirty);
+          for (var i = 0; i < keys.length; i++) {
+            var k = keys[i], v = dirty[k];
+            delete dirty[k];
+            try {
+              if (v === null) bridge.removePersistedStorageAsync(k);
+              else bridge.savePersistedStorageAsync(k, v);
+            } catch (_e) {}
+          }
+        }
+        function scheduleFlush() {
+          if (timer !== null) return;
+          timer = setTimeout(flushNow, 250);
+        }
+        window.__toonseFlushStorage = flushNow;
+
+        Storage.prototype.getItem = function (key) {
+          if (this === window.localStorage && key === HEAVY_KEY) {
+            if (!loaded[key]) {
+              loaded[key] = true;
+              try {
+                var nativeVal = bridge.loadPersistedStorage(key);
+                if (nativeVal !== null && nativeVal !== undefined && nativeVal !== '') {
+                  cache[key] = nativeVal;
+                } else {
+                  var legacy = origGet.call(this, key);
+                  if (legacy !== null) { cache[key] = legacy; bridge.savePersistedStorageAsync(key, legacy); }
+                  else cache[key] = null;
+                }
+              } catch (_e) { return origGet.call(this, key); }
+            }
+            return cache[key] === undefined ? null : cache[key];
+          }
+          return origGet.call(this, key);
+        };
+        Storage.prototype.setItem = function (key, value) {
+          if (this === window.localStorage && key === HEAVY_KEY) {
+            var str = String(value);
+            loaded[key] = true; cache[key] = str; dirty[key] = str;
+            scheduleFlush(); return;
+          }
+          return origSet.call(this, key, value);
+        };
+        Storage.prototype.removeItem = function (key) {
+          if (this === window.localStorage && key === HEAVY_KEY) {
+            loaded[key] = true; cache[key] = null; dirty[key] = null;
+            scheduleFlush(); return;
+          }
+          return origRemove.call(this, key);
+        };
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'hidden') flushNow();
+        });
+        window.addEventListener('pagehide', flushNow);
+        window.addEventListener('error', function (ev) {
+          try { if (bridge.reportJsError) bridge.reportJsError(String(ev.message || 'Unknown error')); } catch (_e) {}
+        });
+        window.addEventListener('unhandledrejection', function (ev) {
+          try { if (bridge.reportJsError) bridge.reportJsError('Unhandled rejection: ' + String(ev.reason || 'unknown')); } catch (_e) {}
+        });
+      })();
+    </script>
+  </head>
+  <body class="bg-[#232326] text-[#E4E4E7] antialiased selection:bg-[#3B82F6]/30 selection:text-white overflow-hidden">
+    <div id="root"></div>
+  </body>
+</html>
