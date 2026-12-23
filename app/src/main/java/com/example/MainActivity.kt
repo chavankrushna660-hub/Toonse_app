@@ -17,6 +17,8 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.ConsoleMessage
 import android.webkit.DownloadListener
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -26,7 +28,6 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -308,11 +309,6 @@ class MainActivity : ComponentActivity() {
             val crashed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) detail?.didCrash() == true else false
             Log.e(logTag, "WebView renderer gone (crashed=$crashed) — recovering cleanly")
             runOnUiThread {
-              Toast.makeText(
-                this@MainActivity,
-                "Recovered workspace after high memory load",
-                Toast.LENGTH_SHORT,
-              ).show()
               webView = null
               webViewInstanceKey++
             }
@@ -329,6 +325,52 @@ class MainActivity : ComponentActivity() {
                 "JS Error [${consoleMessage.sourceId()}:${consoleMessage.lineNumber()}] ${consoleMessage.message()}",
               )
             }
+            return true
+          }
+
+          override fun onJsAlert(
+            view: WebView?,
+            url: String?,
+            message: String?,
+            result: JsResult?,
+          ): Boolean {
+            if (!message.isNullOrBlank()) {
+              Log.i(logTag, "Suppressed JS alert: $message")
+            }
+            result?.confirm()
+            return true
+          }
+
+          override fun onJsConfirm(
+            view: WebView?,
+            url: String?,
+            message: String?,
+            result: JsResult?,
+          ): Boolean {
+            // Never display Chromium confirmation popups; proceed immediately.
+            result?.confirm()
+            return true
+          }
+
+          override fun onJsPrompt(
+            view: WebView?,
+            url: String?,
+            message: String?,
+            defaultValue: String?,
+            result: JsPromptResult?,
+          ): Boolean {
+            // Never display Chromium prompt popups.
+            result?.cancel()
+            return true
+          }
+
+          override fun onJsBeforeUnload(
+            view: WebView?,
+            url: String?,
+            message: String?,
+            result: JsResult?,
+          ): Boolean {
+            result?.confirm()
             return true
           }
 

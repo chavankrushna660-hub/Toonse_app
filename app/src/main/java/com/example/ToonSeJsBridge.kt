@@ -6,7 +6,6 @@ import android.os.Looper
 import android.util.Base64
 import android.util.Log
 import android.webkit.JavascriptInterface
-import android.widget.Toast
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -53,9 +52,8 @@ class ToonSeJsBridge(
 
   @JavascriptInterface
   fun showToast(message: String) {
-    mainHandler.post {
-      Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-    }
+    // Notifications/toasts intentionally suppressed across the app.
+    if (message.isNotBlank()) Log.i(tag, "Suppressed toast: $message")
   }
 
   /**
@@ -277,22 +275,10 @@ class ToonSeJsBridge(
 
   private fun notifySaved(result: SavedMediaResult) {
     val kb = maxOf(1L, result.sizeBytes / 1024L)
-    mainHandler.post {
-      Toast.makeText(
-        context,
-        "Saved ${result.displayPath} ($kb KB)",
-        Toast.LENGTH_LONG,
-      ).show()
-    }
+    Log.i(tag, "Saved ${result.displayPath} ($kb KB)")
   }
 
   private fun showErrorToast(error: String) {
-    mainHandler.post {
-      Toast.makeText(
-        context,
-        "Export failed: ${error.ifBlank { "Unknown error" }}",
-        Toast.LENGTH_LONG,
-      ).show()
-    }
+    Log.e(tag, "Export failed: ${error.ifBlank { "Unknown error" }}")
   }
 }
